@@ -192,3 +192,154 @@ Today marked the transition from project planning to actual software development
 ## Status
 Document ingestion pipeline is complete and tested.
 Ready to start AI pipeline.
+
+# Day 4 — AI Foundation (Embeddings)
+
+## Date
+16 June 2026
+
+---
+
+## Goals
+
+Today's objective was to move beyond basic PDF processing and begin building the AI foundation of ResearchMate AI.
+
+---
+
+## Completed
+
+### AI Dependencies
+
+Installed:
+
+- sentence-transformers
+- chromadb
+- transformers
+- torch
+
+Updated requirements.txt.
+
+---
+
+### Chunking Service
+
+Created:
+
+backend/services/chunk_service.py
+
+Implemented overlapping chunking for research papers.
+
+Default Configuration
+
+- Chunk Size: 1000 characters
+- Overlap: 200 characters
+
+This allows large papers to be processed efficiently while preserving context between chunks.
+
+---
+
+### Embedding Service
+
+Created:
+
+backend/services/embedding_service.py
+
+Implemented embedding generation using:
+
+all-MiniLM-L6-v2
+
+Every chunk is converted into a 384-dimensional semantic vector.
+
+---
+
+### Upload Pipeline
+
+Current upload flow:
+
+Upload PDF
+
+↓
+
+Validate
+
+↓
+
+Store with UUID
+
+↓
+
+Extract Text
+
+↓
+
+Extract Metadata
+
+↓
+
+Chunk Text
+
+↓
+
+Generate Embeddings
+
+↓
+
+Return API Response
+
+---
+
+### Bug Fixes
+
+Fixed FastAPI response validation issue by making metadata fields optional.
+
+Affected fields:
+
+- DOI
+- Publication Date
+- Abstract
+
+This allows PDFs without embedded metadata to be processed successfully.
+
+---
+
+## Observations
+
+Many IEEE papers do not contain complete embedded metadata.
+
+Future versions should include intelligent metadata extraction directly from the first page instead of relying solely on PDF metadata.
+
+---
+
+## Current Status
+
+Completed
+
+- PDF Upload
+- UUID Storage
+- Text Extraction
+- Metadata Extraction
+- Chunking
+- Embedding Generation
+
+Pending
+
+- ChromaDB
+- Semantic Search
+- AI Chat
+- Multi-paper Search
+
+---
+
+## Lessons Learned
+
+Today introduced the concept of semantic embeddings.
+
+Instead of searching for exact words, the system now converts text into mathematical vectors that preserve meaning.
+
+This is the foundation of Retrieval-Augmented Generation (RAG) systems.
+
+---
+
+Overall Progress
+
+Approximately 40%

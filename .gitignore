@@ -1,17 +1,14 @@
 # Python
 __pycache__/
-*.py[cod]
-*.pyo
-
-# Virtual Environment
+*.pyc
 .venv/
-venv/
 
-# Environment variables
-.env
+# Uploaded PDFs
+backend/uploads/
 
-# VS Code
-.vscode/
+# Database
+backend/chroma_db/
 
-# macOS
+# OS files
 .DS_Store
+Thumbs.db

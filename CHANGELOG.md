@@ -59,3 +59,35 @@ The format is based on **Keep a Changelog**, and this project follows Semantic V
 ### Fixed
 - Circular import issue
 - Duplicate filename overwrite issue
+
+# Changelog
+
+---
+
+## v0.4.0 — AI Foundation
+
+### Added
+
+- Text Chunking Service
+- Sentence Embedding Service
+- UUID-based storage improvements
+- AI processing pipeline
+- SentenceTransformer (all-MiniLM-L6-v2)
+
+### Improved
+
+- Cleaner upload workflow
+- Better project architecture
+- Updated requirements.txt
+
+### Fixed
+
+- FastAPI response validation errors
+- Optional metadata support
+- Upload response model improvements
+
+### Documentation
+
+- Updated README
+- Updated Project Journal
+- Added AI pipeline documentation
