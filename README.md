@@ -57,3 +57,86 @@
 - Research Gap Detection
 - Citation Recommendation
 - React Frontend
+
+# ResearchMate-AI
+
+ResearchMate-AI is an AI-powered research assistant that allows users to upload research papers, build a semantic knowledge base, and ask natural language questions about uploaded documents.
+
+---
+
+## Features
+
+### PDF Processing
+- Upload research papers (PDF)
+- Automatic PDF validation
+- Secure UUID-based storage
+- Text extraction
+- Metadata extraction
+- Preview generation
+
+### AI Pipeline
+- Intelligent text chunking
+- SentenceTransformer embeddings
+- ChromaDB vector database
+- Semantic search
+- Retrieval-Augmented Generation (RAG)
+- Gemini AI integration
+
+### Search
+- Natural language search
+- Semantic similarity retrieval
+- AI-generated answers
+- Source chunk retrieval
+- Match score calculation
+
+---
+
+## Technology Stack
+
+Backend
+- FastAPI
+- Python
+
+AI
+- Sentence Transformers
+- Google Gemini
+- ChromaDB
+
+Libraries
+- PyMuPDF
+- python-dotenv
+- chromadb
+- sentence-transformers
+
+---
+
+## Current Progress
+
+✅ PDF Upload
+
+✅ Metadata Extraction
+
+✅ Text Chunking
+
+✅ Embedding Generation
+
+✅ ChromaDB Storage
+
+✅ Semantic Search
+
+✅ Gemini Integration
+
+✅ Retrieval-Augmented Generation (RAG)
+
+---
+
+## Upcoming Features
+
+- Better metadata extraction
+- Smart chunk filtering
+- Multi-paper intelligence
+- Citation generation
+- Research paper comparison
+- Frontend dashboard
+- Authentication
+- Research workspace

@@ -91,3 +91,54 @@ The format is based on **Keep a Changelog**, and this project follows Semantic V
 - Updated README
 - Updated Project Journal
 - Added AI pipeline documentation
+
+# Changelog
+
+## Version 0.5.0
+
+### Added
+
+- Gemini AI integration
+- Retrieval-Augmented Generation
+- Semantic AI answers
+- Search context builder
+- LLM service
+- Prompt engineering
+- ChromaDB retrieval improvements
+
+### Improved
+
+- Search API
+- Search response formatting
+- Similarity scoring
+- Backend architecture
+
+### Fixed
+
+- ChromaDB recreation
+- Embedding generation
+- Context formatting
+- Search response structure
+
+---
+
+## Current Features
+
+- PDF Upload
+- Metadata Extraction
+- Chunking
+- Embeddings
+- ChromaDB
+- Semantic Search
+- Gemini AI
+- RAG Pipeline
+
+---
+
+## Next Version (0.6)
+
+- Multi-paper reasoning
+- Better metadata extraction
+- Smarter chunk selection
+- Reference filtering
+- Citation support

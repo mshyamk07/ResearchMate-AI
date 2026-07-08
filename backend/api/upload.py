@@ -1,5 +1,5 @@
 from pathlib import Path
-
+from backend.database.chroma_service import ChromaService
 from fastapi import APIRouter, File, UploadFile
 
 from backend.models.upload_model import UploadResponse
@@ -47,7 +47,23 @@ async def upload_pdf(file: UploadFile = File(...)):
 
     # Generate embeddings
     embeddings = EmbeddingService.create_embeddings(chunks)
+    paper_metadata = {
+        "title": document["title"],
+        "author": document["author"]
+}
 
+    try:
+        ChromaService.add_document(
+        paper_id=unique_filename,
+        chunks=chunks,
+        embeddings=embeddings,
+        metadata=paper_metadata
+    )
+
+        print("✅ Stored in ChromaDB")
+
+    except Exception as e:
+        print(f"❌ ChromaDB Error: {e}")
     print("=" * 50)
     print("ResearchMate AI Pipeline")
     print("=" * 50)
@@ -93,9 +109,9 @@ async def upload_pdf(file: UploadFile = File(...)):
         "title": document["title"],
         "author": document["author"],
 
-        "doi": metadata["doi"],
-        "publication_date": metadata["publication_date"],
-        "abstract": metadata["abstract"],
+        "doi": metadata.get("doi"),
+        "publication_date": metadata.get("publication_date"),
+        "abstract": metadata.get("abstract"),
 
         "pages": document["pages"],
         "characters": document["characters"],

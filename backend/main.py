@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from backend.api.upload import router as upload_router
-
+from backend.api.search import router as search_router
 app = FastAPI(
     title="ResearchMate AI",
     description="An Agentic AI platform for intelligent literature review and research assistance.",
@@ -15,3 +15,4 @@ async def root():
     }
 
 app.include_router(upload_router)
+app.include_router(search_router)

@@ -343,3 +343,97 @@ This is the foundation of Retrieval-Augmented Generation (RAG) systems.
 Overall Progress
 
 Approximately 40%
+
+# ResearchMate-AI Project Journal
+
+## Day 5
+
+Date:
+8-7-26
+
+### Goal
+
+Transform ResearchMate from a semantic search engine into an AI research assistant using Retrieval-Augmented Generation (RAG).
+
+---
+
+## Completed
+
+### AI Integration
+
+✔ Google Gemini API integrated
+
+✔ Environment variable configuration
+
+✔ LLM service implemented
+
+---
+
+### Semantic Search
+
+✔ User query embedding generation
+
+✔ ChromaDB vector retrieval
+
+✔ Similarity score calculation
+
+✔ Top-K retrieval
+
+---
+
+### Retrieval-Augmented Generation
+
+✔ Search results converted into AI context
+
+✔ Prompt engineering implemented
+
+✔ Gemini answer generation
+
+✔ Source-aware responses
+
+---
+
+### Backend Improvements
+
+✔ Better API response
+
+✔ Cleaner search output
+
+✔ Context construction
+
+✔ AI answer formatting
+
+---
+
+## Challenges
+
+- Duplicate vectors due to repeated uploads
+- Metadata extraction inconsistency
+- Retrieval sometimes returns bibliography chunks
+- Prompt engineering required several iterations
+
+---
+
+## Current Status
+
+ResearchMate can now:
+
+✔ Upload research papers
+
+✔ Store vector embeddings
+
+✔ Perform semantic search
+
+✔ Generate AI answers using uploaded papers
+
+---
+
+## Next Goals
+
+Day 6
+
+- Improve retrieval quality
+- Better metadata extraction
+- Skip bibliography during indexing
+- Multi-paper intelligence
+- Better ranking
