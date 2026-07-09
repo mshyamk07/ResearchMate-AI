@@ -142,3 +142,56 @@ The format is based on **Keep a Changelog**, and this project follows Semantic V
 - Smarter chunk selection
 - Reference filtering
 - Citation support
+
+# Development Journal
+
+## Day 6
+
+Date:
+(Enter today's date)
+
+### Goals
+
+- Complete AI Search
+- Build RAG Pipeline
+- Support Multiple PDFs
+
+### Completed
+
+✔ PDF Upload
+
+✔ Metadata Extraction
+
+✔ Chunk Generation
+
+✔ Embedding Generation
+
+✔ ChromaDB Storage
+
+✔ Semantic Search
+
+✔ Gemini Integration
+
+✔ RAG Answer Generation
+
+✔ Multiple PDF Support
+
+### Challenges
+
+- Metadata extraction from IEEE papers
+- Author extraction inconsistencies
+- Duplicate vectors
+- ChromaDB persistence
+
+### Solutions
+
+- Improved regex extraction
+- Better metadata parser
+- Persistent ChromaDB
+- Removed database reset
+
+### Current Status
+
+ResearchMate AI now supports uploading multiple research papers and answering questions using Retrieval-Augmented Generation.
+
+Next milestone is Paper Management and Frontend.

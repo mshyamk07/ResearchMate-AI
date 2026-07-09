@@ -437,3 +437,39 @@ Day 6
 - Skip bibliography during indexing
 - Multi-paper intelligence
 - Better ranking
+
+# Changelog
+
+All notable changes to this project will be documented here.
+
+---
+
+## Day 6
+
+### Added
+
+- Persistent ChromaDB
+- Semantic Search
+- Gemini RAG
+- Metadata Extraction
+- DOI Extraction
+- Abstract Extraction
+- Publication Date Extraction
+- Multi-PDF Support
+- Similarity Score
+- Search Time
+- Papers Used
+- Source Retrieval
+
+### Improved
+
+- Better Chunk Storage
+- Better Search Context
+- Faster Retrieval
+- Cleaner API Responses
+
+### Fixed
+
+- ChromaDB overwrite issue
+- Duplicate chunk handling
+- Metadata extraction improvements

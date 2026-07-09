@@ -140,3 +140,120 @@ Libraries
 - Frontend dashboard
 - Authentication
 - Research workspace
+
+# ResearchMate AI
+
+ResearchMate AI is an AI-powered research assistant that allows users to upload research papers, perform semantic search, and ask questions using Retrieval-Augmented Generation (RAG).
+
+The system extracts text from PDFs, generates embeddings, stores them in ChromaDB, retrieves relevant information, and generates accurate answers using Google's Gemini model.
+
+---
+
+## Features
+
+### PDF Processing
+
+- Upload research papers
+- Automatic text extraction
+- Metadata extraction
+- Text cleaning
+- Smart chunking
+
+### AI Search
+
+- Semantic Search
+- Vector Embeddings
+- ChromaDB
+- Retrieval Augmented Generation (RAG)
+- Google Gemini Integration
+
+### Metadata Extraction
+
+- Paper Title
+- DOI
+- Publication Date
+- Abstract
+- Author (basic support)
+
+### Search Output
+
+- AI Generated Answer
+- Similarity Score
+- Source Papers
+- Retrieved Chunks
+- Search Time
+
+### Multi-PDF Support
+
+- Store multiple research papers
+- Search across all uploaded papers
+- Persistent Vector Database
+
+---
+
+## Tech Stack
+
+### Backend
+
+- FastAPI
+- Python
+
+### AI
+
+- Sentence Transformers
+- Google Gemini
+- ChromaDB
+
+### PDF Processing
+
+- PyMuPDF
+- Regex Metadata Extraction
+
+---
+
+## Project Structure
+
+backend/
+
+├── database/
+
+├── models/
+
+├── routes/
+
+├── services/
+
+├── uploads/
+
+├── main.py
+
+---
+
+## Current Progress
+
+### Completed
+
+- PDF Upload
+- Metadata Extraction
+- Text Cleaning
+- Chunk Generation
+- Embedding Generation
+- ChromaDB Storage
+- Semantic Search
+- Gemini RAG
+- Multiple PDF Support
+
+### Upcoming
+
+- Paper Management
+- Chat Memory
+- Research Notes
+- Frontend
+- Authentication
+- Deployment
+
+---
+
+## License
+
+MIT License

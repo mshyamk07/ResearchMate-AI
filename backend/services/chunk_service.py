@@ -1,14 +1,70 @@
-from typing import List
+import re
 
 
 class ChunkService:
 
-    @staticmethod
-    def chunk_text(
-        text: str,
-        chunk_size: int = 1000,
-        overlap: int = 200
-    ) -> List[str]:
+    CHUNK_SIZE = 1000
+    OVERLAP = 200
+
+    @classmethod
+    def remove_references(cls, text: str):
+        """
+        Remove everything from References/Bibliography onwards.
+        Works for most IEEE papers.
+        """
+
+        patterns = [
+
+            # REFERENCES
+            r"\n\s*references\s*\n",
+            r"\n\s*[IVX]+\.\s*references\s*\n",
+            r"\n\s*\d+\.\s*references\s*\n",
+
+            # BIBLIOGRAPHY
+            r"\n\s*bibliography\s*\n",
+
+            # ACKNOWLEDGMENT
+            r"\n\s*acknowledg(e)?ments?\s*\n",
+            r"\n\s*[IVX]+\.\s*acknowledg(e)?ments?\s*\n",
+
+            # FUNDING
+            r"\n\s*funding\s*\n",
+
+            # APPENDIX
+            r"\n\s*appendix\s*\n",
+            r"\n\s*[IVX]+\.\s*appendix\s*\n",
+
+            # CONFLICT OF INTEREST
+            r"\n\s*conflict(s)? of interest\s*\n"
+        ]
+
+        lower = text.lower()
+
+        cut = len(text)
+
+        for pattern in patterns:
+
+            match = re.search(pattern, lower, flags=re.MULTILINE)
+
+            if match:
+                cut = min(cut, match.start())
+
+        cleaned = text[:cut]
+
+        return cleaned.strip()
+
+    @classmethod
+    def chunk_text(cls, text: str):
+        """
+        Clean paper and split into overlapping chunks.
+        """
+
+        # Remove unwanted ending sections
+        text = cls.remove_references(text)
+
+        print("=" * 60)
+        print("DOCUMENT LENGTH AFTER CLEANING:", len(text))
+        print("=" * 60)
 
         chunks = []
 
@@ -16,12 +72,12 @@ class ChunkService:
 
         while start < len(text):
 
-            end = start + chunk_size
+            end = start + cls.CHUNK_SIZE
 
-            chunk = text[start:end]
+            chunks.append(text[start:end])
 
-            chunks.append(chunk)
+            start += cls.CHUNK_SIZE - cls.OVERLAP
 
-            start += chunk_size - overlap
+        print(f"✅ Total Chunks: {len(chunks)}")
 
         return chunks

@@ -76,7 +76,7 @@ async def upload_pdf(file: UploadFile = File(...)):
     # Metadata Extraction
     # -----------------------------
 
-    metadata = None
+    metadata = MetadataService.extract_metadata(document)
 
     for method_name in (
         "extract_metadata",
