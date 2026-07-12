@@ -473,3 +473,184 @@ All notable changes to this project will be documented here.
 - ChromaDB overwrite issue
 - Duplicate chunk handling
 - Metadata extraction improvements
+
+# Day 7 — Research Paper Intelligence Pipeline
+
+## Date
+
+12 July 2026
+
+## Objective
+
+The goal of Day 7 was to strengthen the research-paper ingestion and retrieval pipeline by improving scholarly metadata extraction, validating ChromaDB storage and semantic retrieval, and completing the first working RAG-based research assistant features.
+
+## Work Completed
+
+### 1. GROBID Integration
+
+Integrated a locally hosted GROBID service for structured scholarly metadata extraction from uploaded research papers.
+
+The system now extracts:
+
+* Paper title
+* Authors
+* DOI
+* Publication date
+* Abstract
+
+GROBID TEI XML responses are parsed using `lxml`.
+
+### 2. Publication Date Improvements
+
+Added fallback publication-date extraction from raw PDF text when GROBID returns only a year or incomplete date information.
+
+Supported patterns include:
+
+* IEEE: `date of publication 27 December 2024`
+* MDPI: `Published: 8 October 2022`
+* `Published online`
+* `Publication Date`
+* Month-first date formats
+
+Dates are normalized into ISO format when possible.
+
+Example:
+
+`8 October 2022 → 2022-10-08`
+
+### 3. DOI Normalization and Duplicate Detection
+
+Improved DOI normalization and duplicate-paper detection.
+
+The system can detect duplicates using:
+
+* SHA-256 file hash
+* DOI
+* Normalized paper title
+
+This prevents identical or previously indexed research papers from being stored repeatedly.
+
+### 4. ChromaDB Reset and Fresh Validation
+
+The existing ChromaDB data was cleared and the ingestion pipeline was tested again using fresh research papers.
+
+The tests confirmed successful:
+
+* PDF processing
+* Metadata extraction
+* Text chunking
+* Embedding generation
+* Persistent ChromaDB storage
+* Duplicate detection
+
+### 5. Semantic Search
+
+Validated semantic search across uploaded research papers using Sentence Transformers and ChromaDB.
+
+The embedding model currently used is:
+
+`all-MiniLM-L6-v2`
+
+The system supports:
+
+* Search across all papers
+* Search within one selected paper
+* Similarity-based retrieval
+* Source chunk reporting
+* Paper and author attribution
+
+### 6. RAG Question Answering
+
+Completed the retrieval-augmented generation pipeline.
+
+Flow:
+
+`User Question → Query Embedding → ChromaDB Retrieval → Relevant Chunks → LLM Context → Grounded Answer`
+
+The system successfully answered research questions using retrieved paper content.
+
+It also correctly handled an unrelated question by responding that the uploaded research papers did not contain sufficient information.
+
+### 7. Research Chat Feature
+
+Added a research chat endpoint supporting:
+
+* Questions across all uploaded papers
+* Questions restricted to a selected paper
+* Retrieved source chunks
+* Paper attribution
+* Response timing
+
+### 8. Paper Summarization
+
+Added paper summarization functionality.
+
+The summarization pipeline:
+
+* Retrieves all chunks belonging to a paper
+* Restores the original chunk order
+* Builds the paper context
+* Applies a safe character limit
+* Generates a structured research summary
+
+The generated summary includes:
+
+* Research objective
+* Methodology
+* Dataset or participants
+* Technologies and algorithms
+* Results
+* Limitations
+* Future research
+* Conclusion
+* Key findings
+
+### 9. Paper Management Features
+
+The backend now supports:
+
+* List all papers
+* Get one paper
+* View paper chunks
+* Search papers by title
+* Filter papers by title or author
+* View database statistics
+* Delete a paper and its stored PDF
+
+### 10. Architecture Cleanup
+
+Reviewed the empty `vector_service.py`.
+
+It was determined to be unnecessary because:
+
+* `EmbeddingService` already handles vector generation.
+* `ChromaService` already handles vector storage and retrieval.
+
+The unused file was removed to avoid duplicate responsibilities.
+
+## Testing Results
+
+The following features were successfully tested:
+
+* PDF upload
+* GROBID metadata extraction
+* DOI extraction
+* Exact publication-date extraction
+* ChromaDB persistence
+* Duplicate PDF detection
+* Semantic search
+* Single-paper search
+* Multi-paper research chat
+* Out-of-context question handling
+* Paper summarization
+* Source retrieval
+
+## Day 7 Result
+
+Day 7 completed the first end-to-end research intelligence pipeline for ResearchMate AI.
+
+The backend can now:
+
+`Upload → Extract → Understand Metadata → Chunk → Embed → Store → Retrieve → Answer → Summarize`
+
+This marks the transition from a document-storage backend into a functional AI-powered research assistant.

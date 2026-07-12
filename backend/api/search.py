@@ -1,6 +1,6 @@
 import time
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 
 from backend.models.search_model import SearchRequest
 from backend.services.embedding_service import EmbeddingService
@@ -185,4 +185,142 @@ Content:
 
         "sources": formatted_results
 
+    }
+
+@router.post("/paper/{paper_id}")
+async def search_specific_paper(
+    paper_id: str,
+    request: SearchRequest
+):
+    """
+    Ask a question using only
+    one selected research paper.
+    """
+
+    start_time = time.time()
+
+    # ==========================================
+    # Check Paper Exists
+    # ==========================================
+
+    paper = ChromaService.get_paper(
+        paper_id
+    )
+
+    if paper is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Paper not found"
+        )
+
+    # ==========================================
+    # Create Query Embedding
+    # ==========================================
+
+    query_embedding = (
+        EmbeddingService.create_embeddings(
+            [request.query]
+        )[0]
+    )
+
+    # ==========================================
+    # Search Only Selected Paper
+    # ==========================================
+
+    results = ChromaService.search_within_paper(
+        paper_id=paper_id,
+        query_embedding=query_embedding,
+        top_k=request.top_k
+    )
+
+    documents = results["documents"][0]
+    metadatas = results["metadatas"][0]
+    distances = results["distances"][0]
+
+    formatted_results = []
+
+    # ==========================================
+    # Format Results
+    # ==========================================
+
+    for document, metadata, distance in zip(
+        documents,
+        metadatas,
+        distances
+    ):
+        similarity = round(
+    (1 / (1 + distance)) * 100,
+    2
+)
+
+        formatted_results.append({
+            "chunk_number": metadata.get(
+                "chunk_number"
+            ),
+            "match_score": similarity,
+            "content": document
+        })
+
+    formatted_results.sort(
+        key=lambda result:
+            result["match_score"],
+        reverse=True
+    )
+
+    # ==========================================
+    # Build Full RAG Context
+    # ==========================================
+
+    context_parts = []
+
+    for result in formatted_results:
+
+        context_parts.append(
+            f"""
+Research Paper:
+{paper["title"]}
+
+Author:
+{paper["author"]}
+
+Chunk:
+{result["chunk_number"]}
+
+Content:
+{result["content"]}
+"""
+        )
+
+    context = "\n--------------------\n".join(
+        context_parts
+    )
+
+    # ==========================================
+    # Generate AI Answer
+    # ==========================================
+
+    ai_answer = LLMService.generate_answer(
+        request.query,
+        context
+    )
+
+    # ==========================================
+    # Response
+    # ==========================================
+
+    time_taken = round(
+        time.time() - start_time,
+        2
+    )
+
+    return {
+        "question": request.query,
+        "search_scope": "single_paper",
+        "paper": paper,
+        "ai_answer": ai_answer,
+        "results_found": len(
+            formatted_results
+        ),
+        "time_taken": f"{time_taken} sec",
+        "sources": formatted_results
     }

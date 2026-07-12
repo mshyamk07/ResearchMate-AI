@@ -195,3 +195,66 @@ Date:
 ResearchMate AI now supports uploading multiple research papers and answering questions using Retrieval-Augmented Generation.
 
 Next milestone is Paper Management and Frontend.
+
+# Changelog
+
+## [Day 7] - 2026-07-12
+
+### Added
+
+* Integrated local GROBID service for scholarly metadata extraction.
+* Added TEI XML parsing for research paper metadata.
+* Added structured extraction of title, authors, DOI, publication date, and abstract.
+* Added exact publication-date extraction from raw PDF text.
+* Added support for IEEE and MDPI publication-date formats.
+* Added DOI normalization.
+* Added duplicate detection using SHA-256 file hashes.
+* Added duplicate detection using DOI.
+* Added duplicate detection using normalized paper titles.
+* Added persistent ChromaDB research-paper storage.
+* Added paper metadata to stored vector chunks.
+* Added primary-chunk metadata handling to avoid unnecessary abstract duplication.
+* Added semantic search across all uploaded papers.
+* Added semantic search restricted to a selected paper.
+* Added RAG-based research question answering.
+* Added research chat functionality.
+* Added source chunk reporting for generated answers.
+* Added paper summarization functionality.
+* Added paper chunk retrieval.
+* Added paper title search.
+* Added paper filtering by title and author.
+* Added research database statistics.
+* Added paper deletion from ChromaDB.
+* Added uploaded PDF file deletion.
+
+### Improved
+
+* Improved scholarly metadata accuracy using GROBID.
+* Improved publication-date extraction with raw-text fallback logic.
+* Improved DOI normalization for reliable duplicate detection.
+* Improved ChromaDB metadata organization.
+* Improved retrieval responses with paper and author attribution.
+* Improved RAG grounding using retrieved research-paper chunks.
+* Improved handling of questions unsupported by uploaded papers.
+* Improved paper summarization with ordered chunk reconstruction and context-size limits.
+
+### Tested
+
+* Tested fresh ChromaDB initialization.
+* Tested multiple research paper uploads.
+* Tested exact duplicate PDF rejection.
+* Tested metadata extraction on IEEE papers.
+* Tested metadata extraction on MDPI papers.
+* Tested semantic research queries.
+* Tested unrelated-question handling.
+* Tested structured research paper summarization.
+
+### Removed
+
+* Removed unused empty `vector_service.py` because vector generation and vector database operations are already handled by `EmbeddingService` and `ChromaService`.
+
+### Milestone
+
+Completed the first functional end-to-end ResearchMate AI research intelligence pipeline:
+
+`Upload → Extract → Chunk → Embed → Store → Retrieve → Answer → Summarize`

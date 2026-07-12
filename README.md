@@ -257,3 +257,72 @@ backend/
 ## License
 
 MIT License
+
+## Current Project Status
+
+ResearchMate AI currently has a working backend pipeline for intelligent research-paper ingestion, retrieval, question answering, and summarization.
+
+### Current Pipeline
+
+`PDF Upload → Text Extraction → GROBID Metadata Extraction → Chunking → Sentence Transformer Embeddings → ChromaDB → Semantic Retrieval → LLM Response`
+
+### Implemented Features
+
+* Research paper PDF upload
+* Structured scholarly metadata extraction using GROBID
+* Title, author, DOI, publication date, and abstract extraction
+* Publication-date fallback extraction from raw PDF text
+* DOI normalization
+* Duplicate detection using SHA-256 hash, DOI, and title
+* Research paper text chunking
+* Sentence Transformer embedding generation
+* Persistent ChromaDB vector storage
+* Semantic search across all papers
+* Semantic search within a selected paper
+* RAG-based research question answering
+* Multi-paper research chat
+* Grounded handling of questions unsupported by uploaded papers
+* Research paper summarization
+* Source chunk retrieval
+* Paper listing and metadata retrieval
+* Paper title search
+* Paper filtering by title and author
+* Database statistics
+* Paper and PDF deletion
+
+### AI and Retrieval Stack
+
+* **Embeddings:** `sentence-transformers/all-MiniLM-L6-v2`
+* **Vector Database:** ChromaDB
+* **Metadata Extraction:** GROBID
+* **TEI XML Parsing:** lxml
+* **Backend API:** FastAPI
+* **RAG Generation:** LLM service
+
+### Backend Structure
+
+```text
+backend/
+├── api/
+│   ├── chat.py
+│   ├── paper.py
+│   ├── search.py
+│   ├── summarize.py
+│   └── upload.py
+├── database/
+│   ├── chroma_db/
+│   └── chroma_service.py
+├── models/
+├── services/
+│   ├── embedding_service.py
+│   ├── grobid_service.py
+│   └── llm_service.py
+├── uploads/
+└── utils/
+```
+
+### Current Capabilities
+
+ResearchMate AI can now ingest research papers and transform them into a searchable research knowledge base. Users can ask questions across the complete paper collection, restrict questions to a specific paper, inspect retrieved source chunks, and generate structured paper summaries.
+
+The project currently has a functional end-to-end RAG backend. The next major development phase will focus on improving retrieval quality, citation grounding, conversational memory, paper comparison, and frontend integration.
