@@ -241,6 +241,14 @@ Content:
         )
 
 
+        confidence_label = (
+            "High"
+            if similarity >= 75
+            else "Medium"
+            if similarity >= 50
+            else "Low"
+        )
+
         sources.append({
 
             "paper_id":
@@ -257,6 +265,15 @@ Content:
 
             "match_score":
                 similarity,
+
+            "relevance_score":
+                similarity,
+
+            "relevance":
+                f"{similarity}%",
+
+            "confidence":
+                confidence_label,
 
             "preview":
                 document[:500].strip()

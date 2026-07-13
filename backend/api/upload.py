@@ -683,37 +683,33 @@ async def upload_pdf(
                 )
             )
 
+# =================================================
+# 19. SPLIT DOCUMENT INTO PAGE-AWARE CHUNKS
+# =================================================
 
-        # =================================================
-        # 19. SPLIT DOCUMENT INTO CHUNKS
-        # =================================================
+        page_data = document.get("page_data")
 
-        chunks = (
-            ChunkService.chunk_text(
-                document_text
-            )
-        )
+        if not page_data:
+
+            # Backward compatibility
+            chunks = ChunkService.chunk_text(document_text)
+
+        else:
+
+            chunks = ChunkService.chunk_pages(page_data)
 
 
         if not chunks:
 
-            delete_file_if_exists(
-                save_path
-            )
+            delete_file_if_exists(save_path)
 
             raise HTTPException(
                 status_code=400,
-                detail=(
-                    "No readable text chunks could "
-                    "be created from the PDF."
-                )
+                detail="No readable text chunks could be created from the PDF."
             )
 
-
-        print(
-            f"✂️ Chunks created      : "
-            f"{len(chunks)}"
-        )
+        print(f"✂️ Chunks created : {len(chunks)}")
+                
 
 
         # =================================================
@@ -829,6 +825,12 @@ async def upload_pdf(
                 safe_metadata_value(
                     unique_filename,
                     ""
+                ),
+
+            "total_pages":
+                document.get(
+                    "pages",
+                    0
                 )
         }
 

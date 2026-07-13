@@ -258,3 +258,26 @@ Next milestone is Paper Management and Frontend.
 Completed the first functional end-to-end ResearchMate AI research intelligence pipeline:
 
 `Upload → Extract → Chunk → Embed → Store → Retrieve → Answer → Summarize`
+
+## [Day 8] - 2026-07-13
+
+### Added
+
+- SHA-256 duplicate detection.
+- Page-aware chunk metadata.
+- Chunk number metadata.
+- Chunk length metadata.
+- Support for page-aware chunks in ChromaDB.
+
+### Improved
+
+- Upload pipeline reliability.
+- Metadata validation.
+- ChromaDB document storage.
+- Duplicate detection workflow.
+
+### Fixed
+
+- Upload failures with page-aware chunks.
+- Metadata compatibility issues.
+- ChromaDB storage bugs.

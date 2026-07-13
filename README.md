@@ -326,3 +326,23 @@ backend/
 ResearchMate AI can now ingest research papers and transform them into a searchable research knowledge base. Users can ask questions across the complete paper collection, restrict questions to a specific paper, inspect retrieved source chunks, and generate structured paper summaries.
 
 The project currently has a functional end-to-end RAG backend. The next major development phase will focus on improving retrieval quality, citation grounding, conversational memory, paper comparison, and frontend integration.
+
+Day 8 – ChromaDB & Upload Pipeline Improvements (July 13, 2026)
+New Features
+Added page-aware chunk metadata.
+Each stored chunk now contains:
+Page number
+Chunk number
+Chunk length
+Added SHA-256 file hash generation for exact duplicate detection.
+Added duplicate detection using:
+File Hash
+DOI
+Paper Title
+Improved ChromaDB metadata structure for future filtering.
+Added support for both legacy and page-aware chunks.
+Improvements
+Improved upload pipeline stability.
+Better metadata validation before storing documents.
+Better compatibility with GROBID metadata extraction.
+Cleaner upload workflow and error handling.

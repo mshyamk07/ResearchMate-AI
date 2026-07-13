@@ -69,7 +69,6 @@ class ChromaService:
 
         return doi.rstrip(".,; ")
 
-
     # =========================================================
     # STORE PAPER
     # =========================================================
@@ -80,27 +79,57 @@ class ChromaService:
         paper_id,
         chunks,
         embeddings,
-        metadata
+        metadata,
     ):
         """
         Store paper chunks, embeddings, and metadata
         inside ChromaDB.
 
-        Bibliographic metadata is attached to every chunk
-        so filtered semantic search remains possible.
+        Supports both:
 
-        The full abstract is stored only on chunk 0 to avoid
-        unnecessarily duplicating a large abstract across
-        every chunk.
+        1. Page-aware chunks (dict)
+        2. Legacy string chunks
         """
 
         ids = []
+        documents = []
         metadatas = []
 
         for i, chunk in enumerate(chunks):
 
+            # -----------------------------------------
+            # Support both new and legacy chunk format
+            # -----------------------------------------
+
+            if isinstance(chunk, dict):
+
+                chunk_number = chunk.get(
+                    "chunk_number",
+                    i
+                )
+
+                page_number = chunk.get(
+                    "page_number",
+                    0
+                )
+
+                content = chunk.get(
+                    "content",
+                    ""
+                )
+
+            else:
+
+                chunk_number = i
+                page_number = 0
+                content = str(chunk)
+
             ids.append(
                 f"{paper_id}_{i}"
+            )
+
+            documents.append(
+                content
             )
 
             chunk_metadata = {
@@ -111,24 +140,36 @@ class ChromaService:
                     ),
 
                 "chunk_number":
-                    i,
+                    chunk_number,
+
+                "page_number":
+                    page_number,
+
+                "chunk_length":
+                    len(content),
 
                 "title":
                     cls.safe_value(
-                        metadata.get("title"),
+                        metadata.get(
+                            "title"
+                        ),
                         "Unknown"
                     ),
 
                 "author":
                     cls.safe_value(
-                        metadata.get("author"),
+                        metadata.get(
+                            "author"
+                        ),
                         "Unknown"
                     ),
 
                 "doi":
                     cls.safe_value(
                         cls.normalize_doi(
-                            metadata.get("doi")
+                            metadata.get(
+                                "doi"
+                            )
                         )
                     ),
 
@@ -139,10 +180,34 @@ class ChromaService:
                         )
                     ),
 
+                "year":
+                    cls.safe_value(
+                        metadata.get(
+                            "year"
+                        )
+                    ),
+
                 "publisher":
                     cls.safe_value(
-                        metadata.get("publisher"),
+                        metadata.get(
+                            "publisher"
+                        ),
                         "generic"
+                    ),
+
+                "total_pages":
+                    cls.safe_value(
+                        metadata.get(
+                            "total_pages"
+                        )
+                    ),
+
+                "language":
+                    cls.safe_value(
+                        metadata.get(
+                            "language",
+                            "English"
+                        )
                     ),
 
                 "metadata_extractor":
@@ -155,7 +220,9 @@ class ChromaService:
 
                 "file_hash":
                     cls.safe_value(
-                        metadata.get("file_hash")
+                        metadata.get(
+                            "file_hash"
+                        )
                     ),
 
                 "original_filename":
@@ -172,17 +239,18 @@ class ChromaService:
                         )
                     ),
 
-                # True only for the first chunk
                 "is_primary_chunk":
                     i == 0
             }
 
-            # Store full abstract only once
+            # Store abstract only once
             if i == 0:
 
                 chunk_metadata["abstract"] = (
                     cls.safe_value(
-                        metadata.get("abstract")
+                        metadata.get(
+                            "abstract"
+                        )
                     )
                 )
 
@@ -194,12 +262,15 @@ class ChromaService:
                 chunk_metadata
             )
 
+        # -----------------------------------------
+        # Store into ChromaDB
+        # -----------------------------------------
 
         cls.collection.add(
 
             ids=ids,
 
-            documents=chunks,
+            documents=documents,
 
             embeddings=(
                 embeddings.tolist()
@@ -213,10 +284,8 @@ class ChromaService:
             metadatas=metadatas
         )
 
-
         print(
-            f"✅ Stored {len(chunks)} chunks "
-            f"in ChromaDB"
+            f"✅ Stored {len(chunks)} chunks in ChromaDB"
         )
 
 
@@ -345,7 +414,6 @@ class ChromaService:
         if not file_hash:
             return False
 
-
         data = cls.collection.get(
 
             where={
@@ -366,15 +434,12 @@ class ChromaService:
             ]
         )
 
-
         metadatas = data.get(
             "metadatas",
             []
         )
 
-
         return len(metadatas) > 0
-
 
     # =========================================================
     # SEMANTIC SEARCH ACROSS ALL PAPERS
@@ -406,7 +471,10 @@ class ChromaService:
                 embedding
             ],
 
-            n_results=top_k,
+            n_results=min(
+    top_k,
+    cls.collection.count()
+),
 
             include=[
                 "documents",
@@ -487,8 +555,14 @@ class ChromaService:
                 average_chunks_per_paper,
 
             "largest_paper":
-                largest_paper
-        }
+                largest_paper,
+
+            "embedding_model":
+                "all-MiniLM-L6-v2"
+                ,
+            "database":
+                "ChromaDB",
+     }
 
 
     # =========================================================
@@ -738,7 +812,12 @@ class ChromaService:
             "chunks":
                 len(
                     metadatas
-                )
+                ),
+            "total_pages":
+                primary_metadata.get(
+                    "total_pages",
+                    ""
+                ),
         }
 
 
@@ -876,7 +955,10 @@ class ChromaService:
                 embedding
             ],
 
-            n_results=top_k,
+            n_results=min(
+    top_k,
+    20
+),
 
             where={
                 "paper_id":

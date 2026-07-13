@@ -11,7 +11,9 @@ router = APIRouter(
     prefix="/search",
     tags=["Search"]
 )
-
+SIMILARITY_THRESHOLD = 40
+MAX_CHUNKS_PER_PAPER = 3
+MAX_PAPERS_FOR_CONTEXT = 5
 
 @router.post("/")
 async def search_papers(request: SearchRequest):
@@ -54,20 +56,41 @@ async def search_papers(request: SearchRequest):
         distances
     ):
 
-        similarity = max(
-            0,
-            round((1 - distance) * 100, 2)
+        similarity = round(
+    (1 / (1 + distance)) * 100,
+    2
+)
+
+        if similarity < SIMILARITY_THRESHOLD:
+            continue
+
+        confidence_label = (
+            "High"
+            if similarity >= 75
+            else "Medium"
+            if similarity >= 50
+            else "Low"
         )
 
         formatted_results.append({
+
+            "paper_id": metadata.get("paper_id"),
 
             "paper": metadata.get("title", "Unknown"),
 
             "author": metadata.get("author", "Unknown"),
 
-            "match_score": similarity,
+            "page_number": metadata.get("page_number"),
 
-            "answer": document.strip()[:500] + "..."
+            "chunk_number": metadata.get("chunk_number"),
+
+            "relevance_score": similarity,
+
+            "relevance": f"{similarity}%",
+
+            "confidence": confidence_label,
+
+            "answer": document.strip()
 
         })
 
@@ -76,44 +99,39 @@ async def search_papers(request: SearchRequest):
     # ==========================================
 
     formatted_results.sort(
-        key=lambda x: x["match_score"],
+        key=lambda x: x["relevance_score"],
         reverse=True
     )
 
-    # ==========================================
-    # Remove Duplicate Chunks
-    # Keep Best Chunk Per Paper
-    # ==========================================
-
-    seen_answers = set()
-    best_results = {}
+    paper_chunks = {}
 
     for result in formatted_results:
 
-        answer_key = result["answer"][:200]
-
-        if answer_key in seen_answers:
-            continue
-
-        seen_answers.add(answer_key)
-
         paper = result["paper"]
 
-        if (
-            paper not in best_results
-            or result["match_score"] > best_results[paper]["match_score"]
-        ):
-            best_results[paper] = result
+        if paper not in paper_chunks:
+            paper_chunks[paper] = []
 
-    formatted_results = list(best_results.values())
+        paper_chunks[paper].append(result)
 
-    # Sort again after filtering
+    filtered_results = []
 
+    for paper, chunks in paper_chunks.items():
+
+        chunks.sort(
+            key=lambda x: x["relevance_score"],
+            reverse=True
+        )
+
+        filtered_results.extend(
+            chunks[:MAX_CHUNKS_PER_PAPER]
+        )
+
+    formatted_results = filtered_results
     formatted_results.sort(
-        key=lambda x: x["match_score"],
+        key=lambda x: x["relevance_score"],
         reverse=True
     )
-
     # ==========================================
     # Build Gemini Context
     # ==========================================
@@ -122,8 +140,12 @@ async def search_papers(request: SearchRequest):
 
     papers_used = []
 
-    for result in formatted_results:
-
+    for result in formatted_results[:MAX_PAPERS_FOR_CONTEXT * MAX_CHUNKS_PER_PAPER]:
+        if (
+    result["paper"] != "Unknown"
+    and result["paper"] not in papers_used
+):
+            papers_used.append(result["paper"])
         context += f"""
 
 Research Paper:
@@ -132,18 +154,18 @@ Research Paper:
 Author:
 {result["author"]}
 
-Content:
+Page:
+{result["page_number"]}
+
+Chunk:
+{result["chunk_number"]}
+
+Relevant Text:
 {result["answer"]}
 
 ------------------------------------------------
 
 """
-
-        if (
-            result["paper"] != "Unknown"
-            and result["paper"] not in papers_used
-        ):
-            papers_used.append(result["paper"])
 
     # ==========================================
     # Generate AI Answer
@@ -183,7 +205,13 @@ Content:
 
         "time_taken": f"{time_taken} sec",
 
-        "sources": formatted_results
+        "sources": [
+    {
+        **source,
+        "answer": source["answer"][:250] + "..."
+    }
+    for source in formatted_results
+]
 
     }
 
@@ -249,21 +277,42 @@ async def search_specific_paper(
         distances
     ):
         similarity = round(
-    (1 / (1 + distance)) * 100,
-    2
-)
+            (1 / (1 + distance)) * 100,
+            2
+        )
+
+        confidence_label = (
+            "High"
+            if similarity >= 75
+            else "Medium"
+            if similarity >= 50
+            else "Low"
+        )
 
         formatted_results.append({
-            "chunk_number": metadata.get(
-                "chunk_number"
-            ),
-            "match_score": similarity,
-            "content": document
+
+            "page_number":
+                metadata.get("page_number"),
+
+            "chunk_number":
+                metadata.get("chunk_number"),
+
+            "relevance_score":
+                similarity,
+
+            "relevance":
+                f"{similarity}%",
+
+            "confidence":
+                confidence_label,
+
+            "content":
+                document
         })
 
     formatted_results.sort(
         key=lambda result:
-            result["match_score"],
+            result["relevance_score"],
         reverse=True
     )
 
@@ -276,12 +325,15 @@ async def search_specific_paper(
     for result in formatted_results:
 
         context_parts.append(
-            f"""
+    f"""
 Research Paper:
 {paper["title"]}
 
 Author:
 {paper["author"]}
+
+Page:
+{result["page_number"]}
 
 Chunk:
 {result["chunk_number"]}
@@ -289,7 +341,7 @@ Chunk:
 Content:
 {result["content"]}
 """
-        )
+)
 
     context = "\n--------------------\n".join(
         context_parts

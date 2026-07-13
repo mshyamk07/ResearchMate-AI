@@ -654,3 +654,43 @@ The backend can now:
 `Upload → Extract → Understand Metadata → Chunk → Embed → Store → Retrieve → Answer → Summarize`
 
 This marks the transition from a document-storage backend into a functional AI-powered research assistant.
+
+# Day 8 (13 July 2026)
+
+## Goal
+Improve the upload pipeline and strengthen ChromaDB storage.
+
+## Completed
+
+- Added SHA-256 file hash generation.
+- Implemented exact duplicate detection.
+- Added DOI duplicate detection.
+- Added title duplicate detection.
+- Added page-aware chunk storage.
+- Stored page number with every chunk.
+- Stored chunk number with every chunk.
+- Improved metadata storage.
+- Added support for both legacy and page-aware chunk formats.
+- Improved upload error handling.
+- Verified global semantic search.
+- Verified single-paper semantic search.
+
+## Bugs Fixed
+
+- Fixed page-aware chunk compatibility.
+- Fixed ChromaDB storage for dictionary chunks.
+- Fixed upload pipeline metadata issues.
+- Fixed duplicate detection workflow.
+- Fixed missing page number retrieval.
+
+## Status
+
+Upload Pipeline : ✅ Stable
+
+Metadata Extraction : ✅ Stable
+
+ChromaDB Storage : ✅ Stable
+
+Semantic Search : ✅ Stable
+
+Single Paper Search : ✅ Stable
