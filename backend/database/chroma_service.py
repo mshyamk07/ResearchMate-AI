@@ -69,6 +69,21 @@ class ChromaService:
 
         return doi.rstrip(".,; ")
 
+
+    @staticmethod
+    def resolve_total_pages(metadata, default=""):
+        """
+        Support both legacy `pages` metadata and newer
+        `total_pages` metadata for backward compatibility.
+        """
+
+        value = metadata.get("total_pages")
+
+        if value in (None, ""):
+            value = metadata.get("pages")
+
+        return ChromaService.safe_value(value, default)
+
     # =========================================================
     # STORE PAPER
     # =========================================================
@@ -196,10 +211,13 @@ class ChromaService:
                     ),
 
                 "total_pages":
-                    cls.safe_value(
-                        metadata.get(
-                            "total_pages"
-                        )
+                    cls.resolve_total_pages(
+                        metadata
+                    ),
+
+                "pages":
+                    cls.resolve_total_pages(
+                        metadata
                     ),
 
                 "language":
@@ -449,7 +467,8 @@ class ChromaService:
     def search(
         cls,
         query_embedding,
-        top_k=5
+        top_k=5,
+        where=None
     ):
         """
         Semantic search across all uploaded papers.
@@ -465,23 +484,16 @@ class ChromaService:
         )
 
 
-        return cls.collection.query(
+        query_kwargs = {
+            "query_embeddings": [embedding],
+            "n_results": min(top_k, cls.collection.count()),
+            "include": ["documents", "metadatas", "distances"],
+        }
 
-            query_embeddings=[
-                embedding
-            ],
+        if where:
+            query_kwargs["where"] = where
 
-            n_results=min(
-    top_k,
-    cls.collection.count()
-),
-
-            include=[
-                "documents",
-                "metadatas",
-                "distances"
-            ]
-        )
+        return cls.collection.query(**query_kwargs)
 
 
     # =========================================================
@@ -750,6 +762,10 @@ class ChromaService:
             )
 
 
+        total_pages = cls.resolve_total_pages(
+            primary_metadata
+        )
+
         return {
 
             "paper_id":
@@ -814,10 +830,9 @@ class ChromaService:
                     metadatas
                 ),
             "total_pages":
-                primary_metadata.get(
-                    "total_pages",
-                    ""
-                ),
+                total_pages,
+            "pages":
+                total_pages,
         }
 
 
@@ -924,7 +939,8 @@ class ChromaService:
         cls,
         paper_id,
         query_embedding,
-        top_k=5
+        top_k=5,
+        where=None
     ):
         """
         Semantic search restricted to one research paper.
@@ -949,28 +965,24 @@ class ChromaService:
         )
 
 
-        results = cls.collection.query(
-
-            query_embeddings=[
-                embedding
-            ],
-
-            n_results=min(
-    top_k,
-    20
-),
-
-            where={
-                "paper_id":
-                    paper_id
+        query_kwargs = {
+            "query_embeddings": [embedding],
+            "n_results": min(top_k, 20),
+            "include": ["documents", "metadatas", "distances"],
+            "where": {
+                "paper_id": paper_id
             },
+        }
 
-            include=[
-                "documents",
-                "metadatas",
-                "distances"
-            ]
-        )
+        if where:
+            query_kwargs["where"] = {
+                "$and": [
+                    {"paper_id": paper_id},
+                    where,
+                ]
+            }
+
+        results = cls.collection.query(**query_kwargs)
 
 
         return results

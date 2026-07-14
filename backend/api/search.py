@@ -6,6 +6,8 @@ from backend.models.search_model import SearchRequest
 from backend.services.embedding_service import EmbeddingService
 from backend.database.chroma_service import ChromaService
 from backend.services.llm_service import LLMService
+from backend.services.retrieval_service import RetrievalService
+from backend.services.conversation_memory import ConversationMemoryService
 
 router = APIRouter(
     prefix="/search",
@@ -31,107 +33,25 @@ async def search_papers(request: SearchRequest):
         [request.query]
     )[0]
 
+    metadata_filters = RetrievalService.detect_filters(request.query)
+
     # ==========================================
     # Search ChromaDB
     # ==========================================
 
     results = ChromaService.search(
         query_embedding=query_embedding,
-        top_k=request.top_k
+        top_k=request.top_k,
+        where=metadata_filters or None,
     )
 
-    documents = results["documents"][0]
-    metadatas = results["metadatas"][0]
-    distances = results["distances"][0]
-
-    formatted_results = []
-
-    # ==========================================
-    # Format Results
-    # ==========================================
-
-    for document, metadata, distance in zip(
-        documents,
-        metadatas,
-        distances
-    ):
-
-        similarity = round(
-    (1 / (1 + distance)) * 100,
-    2
-)
-
-        if similarity < SIMILARITY_THRESHOLD:
-            continue
-
-        confidence_label = (
-            "High"
-            if similarity >= 75
-            else "Medium"
-            if similarity >= 50
-            else "Low"
-        )
-
-        formatted_results.append({
-
-            "paper_id": metadata.get("paper_id"),
-
-            "paper": metadata.get("title", "Unknown"),
-
-            "author": metadata.get("author", "Unknown"),
-
-            "page_number": metadata.get("page_number"),
-
-            "chunk_number": metadata.get("chunk_number"),
-
-            "relevance_score": similarity,
-
-            "relevance": f"{similarity}%",
-
-            "confidence": confidence_label,
-
-            "answer": document.strip()
-
-        })
-
-    # ==========================================
-    # Sort by Similarity
-    # ==========================================
-
-    formatted_results.sort(
-        key=lambda x: x["relevance_score"],
-        reverse=True
+    formatted_results = RetrievalService.prepare_results(
+        query=request.query,
+        results=results,
+        max_per_paper=MAX_CHUNKS_PER_PAPER,
+        max_context_chunks=MAX_PAPERS_FOR_CONTEXT * MAX_CHUNKS_PER_PAPER,
     )
 
-    paper_chunks = {}
-
-    for result in formatted_results:
-
-        paper = result["paper"]
-
-        if paper not in paper_chunks:
-            paper_chunks[paper] = []
-
-        paper_chunks[paper].append(result)
-
-    filtered_results = []
-
-    for paper, chunks in paper_chunks.items():
-
-        chunks.sort(
-            key=lambda x: x["relevance_score"],
-            reverse=True
-        )
-
-        filtered_results.extend(
-            chunks[:MAX_CHUNKS_PER_PAPER]
-        )
-
-    formatted_results = filtered_results
-    formatted_results.sort(
-        key=lambda x: x["relevance_score"],
-        reverse=True
-    )
     # ==========================================
     # Build Gemini Context
     # ==========================================
@@ -140,28 +60,29 @@ async def search_papers(request: SearchRequest):
 
     papers_used = []
 
-    for result in formatted_results[:MAX_PAPERS_FOR_CONTEXT * MAX_CHUNKS_PER_PAPER]:
+    for result in formatted_results:
         if (
-    result["paper"] != "Unknown"
-    and result["paper"] not in papers_used
-):
+            result["paper"] != "Unknown"
+            and result["paper"] not in papers_used
+        ):
             papers_used.append(result["paper"])
+
         context += f"""
 
 Research Paper:
-{result["paper"]}
+{result['paper']}
 
 Author:
-{result["author"]}
+{result['author']}
 
 Page:
-{result["page_number"]}
+{RetrievalService.format_page_number(result['page_number'])}
 
 Chunk:
-{result["chunk_number"]}
+{result['chunk_number']}
 
 Relevant Text:
-{result["answer"]}
+{result['content']}
 
 ------------------------------------------------
 
@@ -171,9 +92,19 @@ Relevant Text:
     # Generate AI Answer
     # ==========================================
 
+    LLMService._current_session_id = request.session_id
+
     ai_answer = LLMService.generate_answer(
         request.query,
-        context
+        context,
+        sources=formatted_results,
+    )
+
+    ConversationMemoryService.add_turn(
+        request.session_id,
+        request.query,
+        ai_answer,
+        topic=RetrievalService.classify_question(request.query),
     )
 
     # ==========================================
@@ -195,6 +126,8 @@ Relevant Text:
 
         "question": request.query,
 
+        "question_type": RetrievalService.classify_question(request.query),
+
         "ai_answer": ai_answer,
 
         "papers_retrieved": len(papers_used),
@@ -206,12 +139,23 @@ Relevant Text:
         "time_taken": f"{time_taken} sec",
 
         "sources": [
-    {
-        **source,
-        "answer": source["answer"][:250] + "..."
-    }
-    for source in formatted_results
-]
+            {
+                **source,
+                "answer": (source["content"] or "")[:350].strip() + ("..." if len(source.get("content", "")) > 350 else "")
+            }
+            for source in formatted_results
+        ],
+
+        "citations": [
+            {
+                "id": index + 1,
+                "paper": source.get("paper", "Unknown"),
+                "author": source.get("author", "Unknown"),
+                "page": RetrievalService.format_page_number(source.get("page_number")),
+                "confidence": source.get("confidence", "Low"),
+            }
+            for index, source in enumerate(formatted_results)
+        ]
 
     }
 
@@ -265,55 +209,15 @@ async def search_specific_paper(
     metadatas = results["metadatas"][0]
     distances = results["distances"][0]
 
-    formatted_results = []
-
-    # ==========================================
-    # Format Results
-    # ==========================================
-
-    for document, metadata, distance in zip(
-        documents,
-        metadatas,
-        distances
-    ):
-        similarity = round(
-            (1 / (1 + distance)) * 100,
-            2
-        )
-
-        confidence_label = (
-            "High"
-            if similarity >= 75
-            else "Medium"
-            if similarity >= 50
-            else "Low"
-        )
-
-        formatted_results.append({
-
-            "page_number":
-                metadata.get("page_number"),
-
-            "chunk_number":
-                metadata.get("chunk_number"),
-
-            "relevance_score":
-                similarity,
-
-            "relevance":
-                f"{similarity}%",
-
-            "confidence":
-                confidence_label,
-
-            "content":
-                document
-        })
-
-    formatted_results.sort(
-        key=lambda result:
-            result["relevance_score"],
-        reverse=True
+    formatted_results = RetrievalService.prepare_results(
+        query=request.query,
+        results={
+            "documents": [documents],
+            "metadatas": [metadatas],
+            "distances": [distances],
+        },
+        max_per_paper=3,
+        max_context_chunks=5,
     )
 
     # ==========================================

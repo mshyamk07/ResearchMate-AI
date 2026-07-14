@@ -7,6 +7,8 @@ from pydantic import BaseModel, Field
 from backend.database.chroma_service import ChromaService
 from backend.services.embedding_service import EmbeddingService
 from backend.services.llm_service import LLMService
+from backend.services.retrieval_service import RetrievalService
+from backend.services.conversation_memory import ConversationMemoryService
 
 
 router = APIRouter(
@@ -33,6 +35,8 @@ class ChatRequest(BaseModel):
         ge=1,
         le=20
     )
+
+    session_id: str | None = None
 
 
 # =========================================================
@@ -90,6 +94,8 @@ async def chat_with_papers(
         )[0]
     )
 
+    metadata_filters = RetrievalService.detect_filters(message)
+
 
     # =====================================================
     # SEARCH CHROMADB
@@ -113,7 +119,8 @@ async def chat_with_papers(
             ChromaService.search_within_paper(
                 paper_id=request.paper_id,
                 query_embedding=query_embedding,
-                top_k=request.top_k
+                top_k=request.top_k,
+                where=metadata_filters or None,
             )
         )
 
@@ -125,7 +132,8 @@ async def chat_with_papers(
 
         results = ChromaService.search(
             query_embedding=query_embedding,
-            top_k=request.top_k
+            top_k=request.top_k,
+            where=metadata_filters or None,
         )
 
         search_scope = "all_papers"
@@ -168,6 +176,17 @@ async def chat_with_papers(
         )
 
 
+    formatted_results = RetrievalService.prepare_results(
+        query=message,
+        results={
+            "documents": [documents],
+            "metadatas": [metadatas],
+            "distances": [distances],
+        },
+        max_per_paper=3,
+        max_context_chunks=5,
+    )
+
     # =====================================================
     # BUILD RAG CONTEXT
     # =====================================================
@@ -178,51 +197,13 @@ async def chat_with_papers(
 
     papers_used = []
 
-
-    for (
-        document,
-        metadata,
-        distance
-    ) in zip(
-        documents,
-        metadatas,
-        distances
-    ):
-
-        title = metadata.get(
-            "title",
-            "Unknown"
-        )
-
-        author = metadata.get(
-            "author",
-            "Unknown"
-        )
-
-        paper_id = metadata.get(
-            "paper_id",
-            ""
-        )
-
-        chunk_number = metadata.get(
-            "chunk_number",
-            0
-        )
-
-
-        similarity = round(
-            (
-                1
-                /
-                (
-                    1
-                    + float(distance)
-                )
-            )
-            * 100,
-            2
-        )
-
+    for result in formatted_results:
+        title = result.get("paper", "Unknown")
+        author = result.get("author", "Unknown")
+        paper_id = result.get("paper_id", "")
+        chunk_number = result.get("chunk_number", 0)
+        page_number = result.get("page_number")
+        similarity = result.get("relevance_score", 0)
 
         context_parts.append(
             f"""
@@ -232,71 +213,37 @@ Research Paper:
 Author:
 {author}
 
-Chunk Number:
+Page:
+{RetrievalService.format_page_number(page_number)}
+
+Chunk:
 {chunk_number}
 
 Content:
-{document}
+{result.get('content', '')}
 """
         )
 
-
-        confidence_label = (
-            "High"
-            if similarity >= 75
-            else "Medium"
-            if similarity >= 50
-            else "Low"
-        )
-
         sources.append({
-
-            "paper_id":
-                paper_id,
-
-            "paper":
-                title,
-
-            "author":
-                author,
-
-            "chunk_number":
-                chunk_number,
-
-            "match_score":
-                similarity,
-
-            "relevance_score":
-                similarity,
-
-            "relevance":
-                f"{similarity}%",
-
-            "confidence":
-                confidence_label,
-
-            "preview":
-                document[:500].strip()
-
+            "paper_id": paper_id,
+            "paper": title,
+            "author": author,
+            "page_number": page_number,
+            "chunk_number": chunk_number,
+            "match_score": similarity,
+            "relevance_score": similarity,
+            "relevance": f"{similarity}%",
+            "confidence": result.get("confidence", "Low"),
+            "preview": result.get("content", "")[:500].strip(),
         })
 
-
-        if (
-            title != "Unknown"
-            and title not in papers_used
-        ):
-
-            papers_used.append(
-                title
-            )
-
+        if title != "Unknown" and title not in papers_used:
+            papers_used.append(title)
 
     context = (
         "\n\n"
         "========================================\n\n"
-        .join(
-            context_parts
-        )
+        .join(context_parts)
     )
 
 
@@ -304,11 +251,22 @@ Content:
     # GENERATE AI RESPONSE
     # =====================================================
 
+    LLMService._current_session_id = request.session_id
+
     ai_answer = (
         LLMService.generate_answer(
             message,
-            context
+            context,
+            sources=formatted_results,
         )
+    )
+
+    ConversationMemoryService.add_turn(
+        request.session_id,
+        message,
+        ai_answer,
+        paper_id=request.paper_id,
+        topic=RetrievalService.classify_question(message),
     )
 
 

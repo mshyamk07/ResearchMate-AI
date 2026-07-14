@@ -694,3 +694,138 @@ ChromaDB Storage : ✅ Stable
 Semantic Search : ✅ Stable
 
 Single Paper Search : ✅ Stable
+
+# Project Journal
+
+---
+
+# Day 9
+
+Date:
+14 July 2026
+
+## Goal
+
+Expand the backend into a feature-rich AI research assistant.
+
+---
+
+## Completed
+
+### Retrieval Improvements
+
+Implemented:
+
+- Semantic reranking
+- Duplicate removal
+- Metadata-aware retrieval
+- Question-aware boosting
+
+---
+
+### Conversation Memory
+
+Added session-aware memory.
+
+Supports contextual follow-up questions.
+
+---
+
+### Research Gap Module
+
+Created:
+
+POST /research-gap
+
+Features:
+
+- Explicit gaps
+- Inferred gaps
+- Confidence scores
+- Evidence
+- Recommendations
+
+---
+
+### Paper Comparison
+
+Implemented comparison endpoint.
+
+Supports comparing uploaded papers.
+
+(Current comparison quality improvements are scheduled for Day 10.)
+
+---
+
+### Citation Improvements
+
+Implemented:
+
+- Citation-aware prompting
+- Better references
+- Deduplicated sources
+
+---
+
+### Analytics
+
+Created analytics endpoint.
+
+Shows:
+
+- Papers
+- Authors
+- Publishers
+- Years
+- Chunk statistics
+
+---
+
+### Export
+
+Implemented BibTeX export.
+
+---
+
+### API Improvements
+
+Improved Swagger documentation using strongly typed request models.
+
+---
+
+## Bugs Fixed
+
+✓ Generic Swagger request schemas
+
+✓ Chunk shadowing issue
+
+✓ Better retrieval ranking
+
+---
+
+## Lessons Learned
+
+Building a reliable research assistant requires much more than semantic search.
+
+Conversation memory, structured APIs, metadata extraction, and citation management greatly improve usability.
+
+---
+
+## Next (Day 10)
+
+Planned improvements:
+
+- Multi-section retrieval
+- Adjacent chunk merging
+- Improved summarization pipeline
+- Dedicated comparison prompt
+- Better evidence grounding
+- Structured comparison tables
+
+---
+
+## Status
+
+Backend foundation completed.
+
+Next phase focuses on improving answer quality and retrieval accuracy.

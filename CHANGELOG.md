@@ -281,3 +281,41 @@ Completed the first functional end-to-end ResearchMate AI research intelligence 
 - Upload failures with page-aware chunks.
 - Metadata compatibility issues.
 - ChromaDB storage bugs.
+
+# Changelog
+
+## Day 9
+
+### Added
+
+- Conversation Memory
+- Research Gap endpoint
+- Analytics endpoint
+- Paper Comparison endpoint
+- Citation-aware prompting
+- BibTeX export
+
+---
+
+### Improved
+
+- Retrieval ranking
+- Swagger request models
+- API documentation
+- Citation formatting
+
+---
+
+### Fixed
+
+- Generic Swagger schemas
+- Chunk variable shadowing
+- Retrieval quality
+
+---
+
+### Performance
+
+- Cleaner prompts
+- Better evidence retrieval
+- Improved backend stability

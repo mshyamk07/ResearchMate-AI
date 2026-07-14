@@ -831,6 +831,12 @@ async def upload_pdf(
                 document.get(
                     "pages",
                     0
+                ),
+
+            "pages":
+                document.get(
+                    "pages",
+                    0
                 )
         }
 

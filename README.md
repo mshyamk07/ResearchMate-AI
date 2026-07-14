@@ -346,3 +346,145 @@ Improved upload pipeline stability.
 Better metadata validation before storing documents.
 Better compatibility with GROBID metadata extraction.
 Cleaner upload workflow and error handling.
+
+# 🚀 Day 9 Progress Update
+
+## Overview
+
+Day 9 focused on expanding ResearchMate AI into a feature-rich research assistant backend by adding conversation memory, research-gap discovery, paper comparison, analytics, citation improvements, and API refinements.
+
+---
+
+## ✅ Backend Improvements
+
+### Intelligent Retrieval
+
+Implemented:
+
+- Semantic retrieval ranking
+- Duplicate chunk removal
+- Question-aware retrieval boosting
+- Metadata-aware filtering
+
+---
+
+### Structured Answer Generation
+
+Responses now include:
+
+- Summary
+- Key Findings
+- Evidence
+- Limitations
+- Future Work
+- References
+
+---
+
+### Conversation Memory
+
+Implemented session-based conversation memory.
+
+Supports contextual follow-up questions without requiring users to repeat previous context.
+
+---
+
+### Research Gap Discovery
+
+Added new endpoint:
+
+```
+POST /research-gap/
+```
+
+Features:
+
+- Explicit research gaps
+- Inferred research gaps
+- Confidence score
+- Importance level
+- Supporting evidence
+- Recommendations
+
+---
+
+### Paper Comparison
+
+Added paper comparison endpoint.
+
+Supports comparison between two uploaded papers using retrieved evidence.
+
+(Current comparison pipeline will be further enhanced in Day 10.)
+
+---
+
+### Citation Improvements
+
+Implemented:
+
+- Citation-aware prompting
+- Better reference formatting
+- Deduplicated citations
+
+---
+
+### Analytics
+
+Added:
+
+```
+GET /analytics
+```
+
+Returns:
+
+- Total papers
+- Authors
+- Publishers
+- Publication years
+- Chunk statistics
+
+---
+
+### Export
+
+Implemented:
+
+- BibTeX export
+
+---
+
+### API Improvements
+
+Improved Swagger documentation using strongly typed Pydantic request models.
+
+---
+
+## Backend Status
+
+Implemented APIs
+
+- Upload PDF
+- Search
+- Chat
+- Summarize
+- Compare
+- Research Gap
+- Analytics
+- Export Citation
+
+---
+
+## Current Progress
+
+Backend Progress
+
+██████████████████░░ 90%
+
+Frontend Progress
+
+░░░░░░░░░░░░░░░░░░░░ 0%
+
+Overall Project
+
+███████████████░░░░░ 75%

@@ -26,6 +26,8 @@ class SummaryRequest(BaseModel):
         le=100000
     )
 
+    iterative: bool = True
+
 
 # =========================================================
 # SUMMARIZE ONE RESEARCH PAPER
@@ -68,12 +70,12 @@ async def summarize_paper(
     # GET ALL PAPER CHUNKS
     # =====================================================
 
-    chunks = ChromaService.get_paper_chunks(
+    paper_chunks = ChromaService.get_paper_chunks(
         paper_id
     )
 
 
-    if not chunks:
+    if not paper_chunks:
 
         raise HTTPException(
             status_code=404,
@@ -92,7 +94,7 @@ async def summarize_paper(
 
         chunk["content"]
 
-        for chunk in chunks
+        for chunk in paper_chunks
 
         if chunk.get(
             "content"
@@ -120,16 +122,31 @@ async def summarize_paper(
         full_text
     )
 
-
-    summary_text = full_text[
-        :request.max_characters
-    ]
-
-
     truncated = (
         original_characters
         > request.max_characters
     )
+
+    summary_text = full_text
+
+    if request.iterative and truncated:
+        chunk_size = max(6000, request.max_characters // 4)
+        text_chunks = [
+            full_text[i:i + chunk_size]
+            for i in range(0, len(full_text), chunk_size)
+        ]
+        chunk_summaries = []
+        for chunk in text_chunks:
+            chunk_summaries.append(
+                LLMService.generate_answer(
+                    f"Summarize the following paper excerpt into 3-5 bullet points.\n\nPaper: {paper['title']}",
+                    chunk,
+                )
+            )
+        summary_text = "\n\n".join(chunk_summaries)
+        summary_text = summary_text[:request.max_characters]
+    else:
+        summary_text = full_text[:request.max_characters]
 
 
     # =====================================================
@@ -208,7 +225,7 @@ state that it was not clearly specified.
 
         "total_chunks":
             len(
-                chunks
+                paper_chunks
             ),
 
         "original_characters":

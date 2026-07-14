@@ -2,6 +2,7 @@
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import Response
 
 from backend.database.chroma_service import ChromaService
 
@@ -149,6 +150,36 @@ async def get_paper(
         )
 
     return paper
+
+
+# =========================================================
+# EXPORT PAPER REFERENCES
+# =========================================================
+
+@router.get("/{paper_id}/export")
+async def export_paper_reference(paper_id: str, format: str = "bibtex"):
+    paper = ChromaService.get_paper(paper_id)
+
+    if paper is None:
+        raise HTTPException(status_code=404, detail="Paper not found")
+
+    title = paper.get("title", "Unknown")
+    author = paper.get("author", "Unknown")
+    year = (paper.get("publication_date") or "").strip()[:4] or "n.d."
+    doi = paper.get("doi", "")
+
+    if format.lower() == "bibtex":
+        content = f"@article{{{paper_id},\n  title = {{{title}}},\n  author = {{{author}}},\n  year = {{{year}}},\n  doi = {{{doi}}}\n}}"
+    elif format.lower() == "ris":
+        content = f"TY  - JOUR\nTI  - {title}\nAU  - {author}\nPY  - {year}\nDO  - {doi}\nER  - "
+    elif format.lower() == "apa":
+        content = f"{author}. ({year}). {title}."
+    elif format.lower() == "ieee":
+        content = f"{author}, \"{title},\" {year}."
+    else:
+        raise HTTPException(status_code=400, detail="Unsupported format")
+
+    return Response(content=content, media_type="text/plain", headers={"Content-Disposition": f"attachment; filename={paper_id}.{format.lower()}"})
 
 
 # =========================================================
