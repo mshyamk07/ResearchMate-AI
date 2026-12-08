@@ -829,3 +829,58 @@ Planned improvements:
 Backend foundation completed.
 
 Next phase focuses on improving answer quality and retrieval accuracy.
+---
+
+# Development Update — 8 December 2026
+
+## Focus
+
+Improve research analysis capabilities, NLP functionality, and project maintainability.
+
+## Completed
+
+### Paper Comparison
+- Improved comparison API response handling.
+- Added handling for JSON responses wrapped in Markdown code fences.
+- Continued improving structured comparison output.
+
+### NLP Keyword Extraction
+- Added a dedicated NLP service.
+- Implemented TF-IDF-based keyword extraction.
+- Added the NLP API endpoint.
+- Registered the NLP router in the FastAPI application.
+- Tested keyword extraction against an uploaded research paper.
+
+### Backend Improvements
+- Continued refining chat, summarization, research-gap analysis, and retrieval workflows.
+- Improved handling of paper identifiers and comparison requests.
+- Reviewed ChromaDB storage and retrieval behavior.
+
+### Repository Maintenance
+- Updated Git ignore rules for the local ChromaDB database.
+- Kept generated database files out of version control.
+- Committed and pushed backend improvements.
+
+## Frontend Status
+
+Started reviewing the React frontend and identifying layout and functionality issues.
+
+The dashboard redesign has begun, but the frontend overhaul is not yet complete or fully tested.
+
+## Current Direction
+
+The next development phase will focus on:
+
+- Improving frontend layout and consistency.
+- Making visible controls and workflows functional.
+- Testing every frontend feature against the backend.
+- Improving retrieval accuracy and answer quality.
+- Strengthening error handling and application reliability.
+
+## Status
+
+Backend: Ongoing improvements
+
+Frontend: Redesign in progress
+
+Integration testing: Pending

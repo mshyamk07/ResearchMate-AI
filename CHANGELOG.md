@@ -319,3 +319,28 @@ Completed the first functional end-to-end ResearchMate AI research intelligence 
 - Cleaner prompts
 - Better evidence retrieval
 - Improved backend stability
+---
+
+## [Unreleased] - 2026-12-08
+
+### Added
+- TF-IDF-based research paper keyword extraction.
+- Dedicated NLP service and API endpoint.
+- NLP router registration in the FastAPI application.
+
+### Improved
+- Paper comparison response handling.
+- Parsing of structured JSON responses wrapped in Markdown code fences.
+- Paper identifier handling in comparison workflows.
+- Backend retrieval, chat, summarization, and research-gap workflows.
+
+### Fixed
+- Comparison responses that could fail JSON parsing because of Markdown code fences.
+
+### Repository
+- Updated ignore rules to exclude the local ChromaDB database from version control.
+
+### In Progress
+- React frontend redesign.
+- Frontend and backend integration testing.
+- Further retrieval and answer-quality improvements.
