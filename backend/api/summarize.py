@@ -6,6 +6,8 @@ from pydantic import BaseModel, Field
 
 from backend.database.chroma_service import ChromaService
 from backend.services.llm_service import LLMService
+from backend.services.embedding_service import EmbeddingService
+from backend.services.retrieval_service import RetrievalService
 
 
 router = APIRouter(
@@ -67,65 +69,49 @@ async def summarize_paper(
 
 
     # =====================================================
-    # GET ALL PAPER CHUNKS
+    # SEMANTIC RETRIEVAL PER SECTION + MERGE ADJACENT
     # =====================================================
 
-    paper_chunks = ChromaService.get_paper_chunks(
-        paper_id
+    # Create a lightweight query embedding for retrieving representative
+    # chunks across major sections of the paper.
+    embedding = EmbeddingService.create_embeddings([
+        f"Summarize the paper titled: {paper.get('title','')}"
+    ])[0]
+
+    results = ChromaService.search_within_paper(
+        paper_id=paper_id,
+        query_embedding=embedding,
+        top_k=20
     )
 
+    if not results:
+        raise HTTPException(status_code=404, detail=(
+            "No relevant research content was found for this paper."
+        ))
 
-    if not paper_chunks:
-
-        raise HTTPException(
-            status_code=404,
-            detail=(
-                "No text chunks were found "
-                "for this paper."
-            )
-        )
-
-
-    # =====================================================
-    # COMBINE PAPER CONTENT
-    # =====================================================
-
-    full_text = "\n\n".join(
-
-        chunk["content"]
-
-        for chunk in paper_chunks
-
-        if chunk.get(
-            "content"
-        )
-
+    # Prepare results grouped by section, merged and trimmed by relevance.
+    formatted_results = RetrievalService.prepare_results(
+        query=f"Summarize: {paper.get('title','')}",
+        results=results,
+        max_per_paper=3,
+        max_context_chunks=12,
     )
 
+    if not formatted_results:
+        raise HTTPException(status_code=404, detail=(
+            "No useful excerpts could be retrieved for summarization."
+        ))
 
-    if not full_text.strip():
-
-        raise HTTPException(
-            status_code=400,
-            detail=(
-                "The paper does not contain "
-                "readable text."
-            )
-        )
-
-
-    # =====================================================
-    # LIMIT CONTEXT SIZE
-    # =====================================================
-
-    original_characters = len(
-        full_text
+    # Combine merged excerpts into a single context preserving order.
+    full_text = "\n\n---\n\n".join(
+        item.get("content", "") for item in formatted_results
     )
 
-    truncated = (
-        original_characters
-        > request.max_characters
-    )
+    # =====================================================
+
+    original_characters = len(full_text)
+
+    truncated = original_characters > request.max_characters
 
     summary_text = full_text
 
@@ -143,8 +129,7 @@ async def summarize_paper(
                     chunk,
                 )
             )
-        summary_text = "\n\n".join(chunk_summaries)
-        summary_text = summary_text[:request.max_characters]
+        summary_text = "\n\n".join(chunk_summaries)[:request.max_characters]
     else:
         summary_text = full_text[:request.max_characters]
 
@@ -154,35 +139,20 @@ async def summarize_paper(
     # =====================================================
 
     summary_query = f"""
-Generate a detailed academic summary of the following
-research paper.
+Generate a structured JSON summary of the paper using ONLY the provided excerpts.
+
+Return a JSON object with the following keys: "research_problem", "objective",
+"dataset", "methodology", "models", "results", "limitations", "future_work",
+and "conclusion". For any field not present in the excerpts, use the value
+"Not specified in the provided excerpts." Do NOT fabricate information.
 
 Paper Title:
-{paper["title"]}
+{paper.get('title')}
 
 Authors:
-{paper["author"]}
+{paper.get('author')}
 
-The summary should clearly explain:
-
-1. Research problem
-2. Research objective
-3. Methodology
-4. Dataset or participants
-5. Technologies, algorithms, or models used
-6. Main results
-7. Key findings
-8. Limitations
-9. Future research directions
-10. Overall conclusion
-
-Use only information available in the provided
-research-paper content.
-
-Do not invent information.
-
-If a requested section is not available in the paper,
-state that it was not clearly specified.
+Provide concise, evidence-backed text for each key.
 """
 
 
@@ -190,12 +160,22 @@ state that it was not clearly specified.
     # GENERATE SUMMARY
     # =====================================================
 
-    summary = (
-        LLMService.generate_answer(
-            summary_query,
-            summary_text
-        )
+    summary = LLMService.generate_answer(
+        summary_query,
+        full_text,
+        sources=formatted_results,
+        force_json=True,
+        json_schema='{"research_problem":"string","objective":"string","dataset":"string","methodology":"string","models":"string","results":"string","limitations":"string","future_work":"string","conclusion":"string"}'
     )
+
+    # Try to parse JSON summary; if parsing fails, return raw text in `raw_summary`.
+    parsed_summary = None
+    try:
+        import json as _json
+
+        parsed_summary = _json.loads(summary)
+    except Exception:
+        parsed_summary = None
 
 
     # =====================================================
@@ -224,9 +204,7 @@ state that it was not clearly specified.
             paper["author"],
 
         "total_chunks":
-            len(
-                paper_chunks
-            ),
+            paper.get("chunks", 0),
 
         "original_characters":
             original_characters,
@@ -240,7 +218,8 @@ state that it was not clearly specified.
             truncated,
 
         "summary":
-            summary,
+            parsed_summary if parsed_summary is not None else summary,
+        "raw_summary": None if parsed_summary is not None else summary,
 
         "time_taken":
             f"{time_taken} sec"

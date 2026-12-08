@@ -126,7 +126,10 @@ async def research_gap_analysis(request: ResearchGapRequest):
 
     for source in deduped_sources:
         excerpt = (source.get("excerpt") or "").lower()
-        if any(term in excerpt for term in ["limitations", "future work", "limitations of", "remains unclear", "not yet", "need to", "further study", "future research"]):
+        is_explicit = any(term in excerpt for term in ["limitations", "future work", "limitations of", "remains unclear", "not yet", "need to", "further study", "future research"])
+        is_inferred = any(term in excerpt for term in ["small", "limited", "sample", "dataset", "generalizability", "baseline", "comparison"])
+
+        if is_explicit:
             explicit_gaps.append({
                 "type": "explicit",
                 "title": "Author-stated limitation or future direction",
@@ -139,7 +142,8 @@ async def research_gap_analysis(request: ResearchGapRequest):
                 "supporting_papers": [source.get("paper", "Unknown")],
                 "citations": [len(explicit_gaps) + 1],
             })
-        elif any(term in excerpt for term in ["small", "limited", "sample", "dataset", "generalizability", "baseline", "comparison"]):
+
+        if is_inferred:
             inferred_gaps.append({
                 "type": "inferred",
                 "title": "Evidence-based gap in scope or validation",

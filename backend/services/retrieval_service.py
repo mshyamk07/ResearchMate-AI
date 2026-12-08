@@ -31,6 +31,47 @@ class RetrievalService:
         return "general"
 
     @staticmethod
+    def detect_section(content):
+        text = RetrievalService.normalize_text(content)
+
+        if "abstract" in text:
+            return "abstract"
+
+        elif "introduction" in text:
+            return "introduction"
+
+        elif any(k in text for k in [
+            "methodology",
+            "methods",
+            "materials and methods",
+            "experimental setup",
+            "experiment"
+        ]):
+            return "methodology"
+
+        elif any(k in text for k in [
+            "results",
+            "evaluation",
+            "performance"
+        ]):
+            return "results"
+
+        elif any(k in text for k in [
+            "discussion",
+            "analysis"
+        ]):
+            return "discussion"
+
+        elif any(k in text for k in [
+            "conclusion",
+            "future work",
+            "future research"
+        ]):
+            return "conclusion"
+
+        return "other"
+
+    @staticmethod
     def detect_filters(question):
         q = RetrievalService.normalize_text(question)
         filters = {}
@@ -165,10 +206,12 @@ class RetrievalService:
 
             previous = merged[-1]
             same_paper = (previous.get("paper") or "") == (result.get("paper") or "")
-            same_page = previous.get("page_number") == result.get("page_number")
-            adjacent_chunk = previous.get("chunk_number", 0) + 1 >= result.get("chunk_number", 0)
+            # Consider adjacent chunk numbers within the same paper as mergeable.
+            # We allow merging across page boundaries because chunking may split
+            # logical paragraphs across pages. Keep a relaxed adjacency rule.
+            adjacent_chunk = abs(previous["chunk_number"] - result["chunk_number"]) <= 1
 
-            if same_paper and same_page and adjacent_chunk:
+            if same_paper and adjacent_chunk:
                 previous["content"] = (
                     f"{previous.get('content', '').strip()}\n\n{result.get('content', '').strip()}"
                 ).strip()
@@ -177,60 +220,63 @@ class RetrievalService:
                     2,
                 )
                 previous["merged"] = True
-                previous["chunk_numbers"] = [
-                    previous.get("chunk_numbers", [previous.get("chunk_number", 0)]),
-                    result.get("chunk_number", 0),
-                ]
+                previous.setdefault(
+    "chunk_numbers",
+    [previous["chunk_number"]]
+)
+
+                previous["chunk_numbers"].append(
+                    result["chunk_number"]
+                )
             else:
                 merged.append(dict(result))
 
         return merged
 
+
     @staticmethod
-    def prepare_results(query, results, max_per_paper=3, max_context_chunks=5):
+    def prepare_results(query, results, max_per_paper=3, max_context_chunks=12):
         documents = results.get("documents", [[]])[0]
         metadatas = results.get("metadatas", [[]])[0]
         distances = results.get("distances", [[]])[0]
 
         formatted = []
-
         for document, metadata, distance in zip(documents, metadatas, distances):
-            similarity = round((1 / (1 + float(distance))) * 100, 2)
-
-            if similarity < 40:
+            similarity = round((1/(1+float(distance)))*100,2)
+            if similarity < 20:
                 continue
-
+            score = RetrievalService.score_candidate(query, document, metadata, similarity)
             formatted.append({
-                "paper_id": metadata.get("paper_id", ""),
-                "paper": metadata.get("title", "Unknown"),
-                "author": metadata.get("author", "Unknown"),
+                "paper_id": metadata.get("paper_id",""),
+                "paper": metadata.get("title","Unknown"),
+                "author": metadata.get("author","Unknown"),
                 "page_number": metadata.get("page_number"),
-                "chunk_number": metadata.get("chunk_number", 0),
-                "relevance_score": RetrievalService.score_candidate(query, document, metadata, similarity),
-                "relevance": f"{round(RetrievalService.score_candidate(query, document, metadata, similarity), 2)}%",
-                "confidence": "High" if similarity >= 75 else "Medium" if similarity >= 50 else "Low",
+                "chunk_number": metadata.get("chunk_number",0),
+                "relevance_score": score,
+                "relevance": f"{score}%",
+                "confidence":"High" if similarity>=75 else "Medium" if similarity>=50 else "Low",
                 "content": (document or "").strip(),
-                "citation": f"{metadata.get('author', 'Unknown')} (p. {metadata.get('page_number', 'n/a')})",
-                "section_hint": "definition" if RetrievalService.classify_question(query) == "definition" else "context"
+                "citation": f"{metadata.get('author','Unknown')} (p. {metadata.get('page_number','n/a')})",
+                "section": RetrievalService.detect_section(document)
             })
-
         if not formatted:
             return []
-
-        deduped = RetrievalService._deduplicate_results(formatted)
-        deduped.sort(key=lambda item: item["relevance_score"], reverse=True)
-
-        paper_groups = {}
-        for item in deduped:
-            paper_key = item.get("paper") or item.get("paper_id") or "Unknown"
-            paper_groups.setdefault(paper_key, []).append(item)
-
-        selected = []
-        for paper_key, chunks in paper_groups.items():
-            chunks.sort(key=lambda item: item["relevance_score"], reverse=True)
-            selected.extend(chunks[:max_per_paper])
-
-        selected.sort(key=lambda item: item["relevance_score"], reverse=True)
-        merged = RetrievalService.merge_adjacent_chunks(selected)
-
+        deduped=RetrievalService._deduplicate_results(formatted)
+        paper_groups={}
+        for item in sorted(deduped,key=lambda x:x["relevance_score"],reverse=True):
+            paper_groups.setdefault(item["paper"],[]).append(item)
+        section_order=["abstract","introduction","methodology","results","discussion","conclusion","other"]
+        selected=[]
+        for chunks in paper_groups.values():
+            section_groups={}
+            for c in chunks:
+                section_groups.setdefault(c["section"],[]).append(c)
+            for sec in section_order:
+                if sec in section_groups:
+                    section_groups[sec].sort(key=lambda x:x["relevance_score"],reverse=True)
+                    # Select up to 3 top chunks per section for broader coverage.
+                    selected.extend(section_groups[sec][:3])
+        selected.sort(key=lambda x:(x["paper"],x.get("page_number") or 0,x["chunk_number"]))
+        merged=RetrievalService.merge_adjacent_chunks(selected)
+        merged.sort(key=lambda x:x["relevance_score"],reverse=True)
         return merged[:max_context_chunks]

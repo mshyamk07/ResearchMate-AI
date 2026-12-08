@@ -87,7 +87,7 @@ References
 """.strip()
 
     @classmethod
-    def generate_answer(cls, question, context, sources=None):
+    def generate_answer(cls, question, context, sources=None, force_json: bool = False, json_schema: str | None = None):
         """
         Generate an AI answer from retrieved research paper context.
         """
@@ -115,6 +115,7 @@ Use ONLY the supplied research paper excerpts.
 Rules:
 1. Never invent facts.
 2. Never use outside knowledge.
+7. If the question asks for structured JSON, return only valid JSON and nothing else.
 3. If multiple papers agree, say they agree.
 4. If papers disagree, mention the differences.
 5. Always cite evidence from the supplied excerpts.
@@ -131,6 +132,10 @@ If the question type is comparison, compare the papers and highlight differences
 If the question type is pros_cons, outline advantages and limitations.
 If the question type is future_work, emphasize recommendations and directions for future research.
 If the question type is methodology, focus on methods, tools, techniques, and study design.
+
+{""" if not force_json else """}
+
+{""" if not force_json else """}
 
 =========================
 RESEARCH PAPER EXCERPTS
@@ -177,6 +182,15 @@ References
 - List the cited papers briefly using author, title, year, and page where available.
 """
 
+        # If the caller requests strict JSON, append an explicit JSON-only
+        # instruction and include the expected schema when provided.
+        if force_json:
+            json_instr = "\n\nIMPORTANT: Return only a single valid JSON object as the entire response. Do not include any explanatory text."
+            if json_schema:
+                json_instr += f" The expected JSON schema or fields are: {json_schema}"
+
+            prompt = prompt + json_instr
+
         model = cls._get_model()
         if model is None:
             return cls._fallback_answer(question, context, sources=sources)
@@ -184,7 +198,8 @@ References
         try:
             response = model.generate_content(prompt)
             if getattr(response, "text", None):
-                return response.text.strip()
+                text = response.text.strip()
+                return text
         except Exception:
             pass
 

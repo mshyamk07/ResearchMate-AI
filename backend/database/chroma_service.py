@@ -209,7 +209,6 @@ class ChromaService:
                         ),
                         "generic"
                     ),
-
                 "total_pages":
                     cls.resolve_total_pages(
                         metadata
@@ -652,7 +651,11 @@ class ChromaService:
                             "publisher",
                             "generic"
                         ),
+                    "total_pages":
+                        cls.resolve_total_pages(metadata),
 
+                    "pages":
+                        cls.resolve_total_pages(metadata),
                     "abstract":
                         "",
 

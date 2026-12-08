@@ -184,7 +184,7 @@ async def chat_with_papers(
             "distances": [distances],
         },
         max_per_paper=3,
-        max_context_chunks=5,
+        max_context_chunks=12,
     )
 
     # =====================================================
@@ -253,13 +253,39 @@ Content:
 
     LLMService._current_session_id = request.session_id
 
-    ai_answer = (
-        LLMService.generate_answer(
+    question_type = RetrievalService.classify_question(message)
+
+    structured_response = None
+    raw_ai = None
+
+    if question_type in ("comparison", "methodology", "pros_cons", "future_work"):
+        json_schema = '{"objective":"string","dataset":"string","methodology":"string","models":"string","results":"string","limitations":"string","future_work":"string","conclusion":"string"}'
+        ai_answer = LLMService.generate_answer(
+            message,
+            context,
+            sources=formatted_results,
+            force_json=True,
+            json_schema=json_schema,
+        )
+        try:
+            import json as _json
+
+            structured_response = _json.loads(ai_answer)
+        except Exception:
+            structured_response = None
+            raw_ai = ai_answer
+    else:
+        ai_answer = LLMService.generate_answer(
             message,
             context,
             sources=formatted_results,
         )
-    )
+
+    # If we received a structured response, set ai_answer to that; otherwise keep text.
+    if structured_response is not None:
+        ai_answer = structured_response
+    elif raw_ai is not None:
+        ai_answer = raw_ai
 
     ConversationMemoryService.add_turn(
         request.session_id,
